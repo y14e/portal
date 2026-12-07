@@ -83,9 +83,11 @@ class Portal {
     this.#update();
     this.#controller = new AbortController();
     const { signal } = this.#controller;
-    [this.#entranceSentinel, this.#exitSentinel].map((s) =>
-      s.addEventListener('focus', this.#onFocus, { signal }),
-    );
+
+    for (const sentinel of [this.#entranceSentinel, this.#exitSentinel]) {
+      sentinel.addEventListener('focus', this.#onFocus, { signal });
+    }
+
     this.#host.addEventListener('keydown', this.#onKeyDown, { signal });
     this.#host.setAttribute('data-portaled', '');
   }
@@ -197,7 +199,10 @@ class Portal {
   }
 
   #getFocusables(): Element[] {
-    return getFocusables(this.#host, { composed: true, include: (e) => this.#focusables.has(e) });
+    return getFocusables(this.#host, {
+      composed: true,
+      include: (element) => this.#focusables.has(element),
+    });
   }
 
   #moveFocus(isPrevious: boolean): void {
