@@ -132,16 +132,16 @@ class Portal {
       return;
     }
 
-    const active = getActiveElement();
-
-    if (!(active instanceof Element)) {
-      return;
-    }
-
     this.#update();
     const focusables = this.#getFocusables();
 
     if (focusables.length) {
+      const active = getActiveElement();
+
+      if (!active) {
+        return;
+      }
+
       const index = focusables.indexOf(active);
 
       if (index >= 0) {
