@@ -183,8 +183,9 @@ class Portal {
 
   #createSentinel(): HTMLSpanElement {
     const sentinel = document.createElement('span');
-    Object.assign(sentinel, { ariaHidden: 'true', tabIndex: '0' });
+    sentinel.setAttribute('aria-hidden', 'true');
     sentinel.setAttribute('data-portal-sentinel', '');
+    sentinel.tabIndex = 0;
 
     if (!this.#settings.noInlineStyle) {
       sentinel.style.cssText += VISUALLY_HIDDEN_CSS;
