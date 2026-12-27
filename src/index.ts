@@ -31,8 +31,8 @@ export function createPortal(
     return () => {};
   }
 
-  const portal = new Portal(host, container, options);
-  return () => portal.destroy();
+  const instance = new Portal(host, container, options);
+  return () => instance.destroy();
 }
 
 class Portal {
@@ -199,10 +199,7 @@ class Portal {
   }
 
   #getFocusables(): Element[] {
-    return getFocusables(this.#host, {
-      composed: true,
-      include: (element) => this.#focusables.has(element),
-    });
+    return getFocusables(this.#host, { composed: true, include: (v) => this.#focusables.has(v) });
   }
 
   #moveFocus(isPrevious: boolean): void {
