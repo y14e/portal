@@ -39,6 +39,7 @@ const cleanup = createPortal(host, container, options);
 
 ```ts
 interface PortalOptions {
+  anchor: Element | null  // default: null
   noInlineStyle: boolean; // default: false
 }
 ```

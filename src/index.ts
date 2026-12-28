@@ -36,6 +36,8 @@ export function createPortal(
 }
 
 class Portal {
+  static #instances = new WeakMap<Element, Portal>();
+
   #host: Element;
   #container: Element;
   #settings: Options;
@@ -66,6 +68,7 @@ class Portal {
     }
 
     this.#isDestroyed = true;
+    Portal.#instances.delete(this.#host);
     this.#controller?.abort();
     this.#controller = null;
     restoreAttributes([...this.#focusables]);
@@ -89,6 +92,7 @@ class Portal {
     }
 
     this.#host.addEventListener('keydown', this.#onKeyDown, { signal });
+    Portal.#instances.set(this.#host, this);
     this.#host.setAttribute('data-portaled', '');
   }
 
@@ -101,24 +105,24 @@ class Portal {
 
     if (target === this.#entranceSentinel) {
       if (this.#host.contains(previous)) {
-        this.#moveFocus(true);
+        this.#focusOutside(true);
         return;
       }
 
       this.#update();
       const first = [...this.#focusables][0];
-      first ? focusElement(first) : this.#moveFocus(false);
+      first ? focusElement(first) : this.#focusOutside(false);
       return;
     }
 
     if (this.#host.contains(previous)) {
-      this.#moveFocus(false);
+      this.#focusOutside(false);
       return;
     }
 
     this.#update();
     const last = [...this.#focusables].at(-1);
-    last ? focusElement(last) : this.#moveFocus(true);
+    last ? focusElement(last) : this.#focusOutside(true);
   };
 
   #onKeyDown = (event: Event): void => {
@@ -126,9 +130,30 @@ class Portal {
       return;
     }
 
-    const { key, altKey, ctrlKey, metaKey, shiftKey } = event;
+    const { defaultPrevented, key, altKey, ctrlKey, metaKey, shiftKey } = event;
 
-    if (key !== 'Tab' || altKey || ctrlKey || metaKey) {
+    if (defaultPrevented || key !== 'Tab' || altKey || ctrlKey || metaKey) {
+      return;
+    }
+
+    const { anchor } = this.#settings;
+
+    if (anchor) {
+      const portal = Portal.#instances.get(anchor);
+      const outside = portal
+        ? portal.#getOutside(shiftKey)
+        : (shiftKey ? getPreviousFocusable : getNextFocusable)(document.body, {
+            anchor,
+            composed: true,
+            filter: (v) => v === anchor || !containsComposed(anchor, v),
+            include: (v) => v === anchor,
+          });
+
+      if (outside) {
+        event.preventDefault();
+        focusElement(outside);
+      }
+
       return;
     }
 
@@ -154,7 +179,7 @@ class Portal {
     }
 
     event.preventDefault();
-    this.#moveFocus(shiftKey);
+    this.#focusOutside(shiftKey);
   };
 
   #update(): void {
@@ -185,7 +210,7 @@ class Portal {
     const sentinel = document.createElement('span');
     sentinel.setAttribute('aria-hidden', 'true');
     sentinel.setAttribute('data-portal-sentinel', '');
-    sentinel.tabIndex = 0;
+    sentinel.tabIndex = this.#settings.anchor === this.#host ? 0 : -1;
 
     if (!this.#settings.noInlineStyle) {
       sentinel.style.cssText += VISUALLY_HIDDEN_CSS;
@@ -202,12 +227,16 @@ class Portal {
     return getFocusables(this.#host, { composed: true, include: (v) => this.#focusables.has(v) });
   }
 
-  #moveFocus(isPrevious: boolean): void {
-    const focusable = (isPrevious ? getPreviousFocusable : getNextFocusable)(document.body, {
+  #getOutside(isPrevious: boolean): Element | null {
+    return (isPrevious ? getPreviousFocusable : getNextFocusable)(document.body, {
       anchor: isPrevious ? this.#entranceSentinel : this.#exitSentinel,
       composed: true,
     });
-    focusable && focusElement(focusable);
+  }
+
+  #focusOutside(isPrevious: boolean): void {
+    const outside = this.#getOutside(isPrevious);
+    outside && focusElement(outside);
   }
 }
 
