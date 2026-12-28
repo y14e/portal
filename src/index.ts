@@ -138,48 +138,47 @@ class Portal {
 
     const { anchor } = this.#settings;
 
-    if (anchor) {
-      const portal = Portal.#instances.get(anchor);
-      const outside = portal
-        ? portal.#getOutside(shiftKey)
-        : (shiftKey ? getPreviousFocusable : getNextFocusable)(document.body, {
-            anchor,
-            composed: true,
-            filter: (v) => v === anchor || !containsComposed(anchor, v),
-            include: (v) => v === anchor,
-          });
+    if (!anchor) {
+      this.#update();
+      const focusables = this.#getFocusables();
 
-      if (outside) {
-        event.preventDefault();
-        focusElement(outside);
-      }
+      if (focusables.length) {
+        const active = getActiveElement();
 
-      return;
-    }
+        if (!active) {
+          return;
+        }
 
-    this.#update();
-    const focusables = this.#getFocusables();
+        const index = focusables.indexOf(active);
 
-    if (focusables.length) {
-      const active = getActiveElement();
+        if (index >= 0) {
+          event.preventDefault();
+          const focusable = focusables[index + (shiftKey ? -1 : 1)];
+          focusable ? focusElement(focusable) : this.#focusSentinel(shiftKey);
+        }
 
-      if (!active) {
         return;
       }
 
-      const index = focusables.indexOf(active);
-
-      if (index >= 0) {
-        event.preventDefault();
-        const focusable = focusables[index + (shiftKey ? -1 : 1)];
-        focusable ? focusElement(focusable) : this.#focusSentinel(shiftKey);
-      }
-
+      event.preventDefault();
+      this.#focusOutside(shiftKey);
       return;
     }
 
-    event.preventDefault();
-    this.#focusOutside(shiftKey);
+    const portal = Portal.#instances.get(anchor);
+    const outside = portal
+      ? portal.#getOutside(shiftKey)
+      : (shiftKey ? getPreviousFocusable : getNextFocusable)(document.body, {
+          anchor,
+          composed: true,
+          filter: (v) => v === anchor || !containsComposed(anchor, v),
+          include: (v) => v === anchor,
+        });
+
+    if (outside) {
+      event.preventDefault();
+      focusElement(outside);
+    }
   };
 
   #update(): void {
