@@ -1,6 +1,6 @@
 {
   "name": "@y14e/portal",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Lightweight DOM portal (teleport) utility with fully focus management",
   "keywords": [
     "a11y",

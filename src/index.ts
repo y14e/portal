@@ -207,7 +207,7 @@ class Portal {
 
   #createSentinel(): HTMLSpanElement {
     const sentinel = document.createElement('span');
-    sentinel.setAttribute('aria-hidden', 'true');
+    sentinel.ariaHidden = 'true';
     sentinel.setAttribute('data-portal-sentinel', '');
     sentinel.tabIndex = this.#settings.anchor === this.#host ? 0 : -1;
 
